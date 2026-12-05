@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Field, PRESETS, loadFields, saveFields } from './src/fields';
 import { MapPicker } from './src/MapPicker';
 
-type Screen = 'home' | 'fields' | 'add' | 'field';
+type Screen = 'home' | 'fields' | 'add' | 'field' | 'track' | 'trackField';
 
 export default function App() {
   const [fields, setFields] = useState<Field[]>([]);
@@ -18,7 +18,7 @@ export default function App() {
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={s.pad}>
-        {screen === 'home' && <Home fieldCount={fields.length} onFields={() => setScreen('fields')} />}
+        {screen === 'home' && <Home fieldCount={fields.length} onFields={() => setScreen('fields')} onTrack={() => setScreen('track')} />}
 
         {screen === 'fields' && (
           <>
@@ -35,6 +35,40 @@ export default function App() {
           </>
         )}
 
+        {screen === 'track' && (
+          <>
+            <TouchableOpacity onPress={() => setScreen('home')}><Text style={s.link}>← Головна</Text></TouchableOpacity>
+            <Text style={s.h1}>Відстежити шкідників</Text>
+            {fields.length === 0 ? (
+              <>
+                <Text style={s.muted}>Спочатку додайте поле в «Мої поля».</Text>
+                <TouchableOpacity style={s.btn} onPress={() => setScreen('fields')}><Text style={s.btnText}>Перейти до «Мої поля»</Text></TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <Text style={s.muted}>Оберіть поле:</Text>
+                {fields.map((f) => (
+                  <TouchableOpacity key={f.id} style={[s.card, s.rowCard]} onPress={() => { setSelected(f); setScreen('trackField'); }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.cardTitle}>{f.name}</Text>
+                      <Text style={s.muted}>{f.lat.toFixed(3)}, {f.lon.toFixed(3)}</Text>
+                    </View>
+                    <Text style={s.chevron}>›</Text>
+                  </TouchableOpacity>
+                ))}
+              </>
+            )}
+          </>
+        )}
+
+        {screen === 'trackField' && selected && (
+          <>
+            <TouchableOpacity onPress={() => setScreen('track')}><Text style={s.link}>← Поля</Text></TouchableOpacity>
+            <Text style={s.h1}>{selected.name}</Text>
+            <Text style={s.muted}>Відстеження шкідників для цього поля буде тут.</Text>
+          </>
+        )}
+
         {screen === 'add' && (
           <AddField onCancel={() => setScreen('fields')} onSave={(f) => { persist([...fields, f]); setScreen('fields'); }} />
         )}
@@ -48,16 +82,24 @@ export default function App() {
   );
 }
 
-function Home({ fieldCount, onFields }: { fieldCount: number; onFields: () => void }) {
+function Home({ fieldCount, onFields, onTrack }: { fieldCount: number; onFields: () => void; onTrack: () => void }) {
   return (
     <>
       <Text style={s.appTitle}>Insect Monitor</Text>
-      <Text style={s.muted}>Прогноз розвитку шкідників для ваших полів</Text>
+      <Text style={[s.muted, { marginBottom: 10 }]}>Прогноз розвитку шкідників для ваших полів</Text>
       <TouchableOpacity style={s.homeTile} onPress={onFields}>
         <Text style={s.homeIcon}>🌾</Text>
         <View style={{ flex: 1 }}>
           <Text style={s.cardTitle}>Мої поля</Text>
           <Text style={s.muted}>{fieldCount === 0 ? 'Ще не додано' : `Полів: ${fieldCount}`}</Text>
+        </View>
+        <Text style={s.chevron}>›</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={s.homeTile} onPress={onTrack}>
+        <Text style={s.homeIcon}>🐛</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={s.cardTitle}>Відстежити шкідників</Text>
+          <Text style={s.muted}>Оберіть поле для прогнозу</Text>
         </View>
         <Text style={s.chevron}>›</Text>
       </TouchableOpacity>
@@ -140,9 +182,10 @@ const s = StyleSheet.create({
   pad: { padding: 16, paddingTop: 40, gap: 10 },
   h1: { fontSize: 24, fontWeight: '700' },
   appTitle: { fontSize: 28, fontWeight: '800', color: '#2e7d32' },
-  homeTile: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', padding: 18, borderRadius: 14, marginTop: 16 },
+  homeTile: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', padding: 18, borderRadius: 14, marginTop: 6 },
   homeIcon: { fontSize: 32 },
   chevron: { fontSize: 28, color: '#999' },
+  rowCard: { flexDirection: 'row', alignItems: 'center' },
   muted: { color: '#666' },
   label: { fontWeight: '600', marginTop: 6 },
   card: { backgroundColor: '#fff', padding: 14, borderRadius: 10, gap: 2 },

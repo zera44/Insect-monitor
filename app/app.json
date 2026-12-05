@@ -1,13 +1,14 @@
 {
   "expo": {
     "name": "Insect Monitor",
-    "slug": "app",
+    "slug": "insect-monitor",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "ua.insectmonitor.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -21,7 +22,7 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "package": "com.anonymous.app"
+      "package": "ua.insectmonitor.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"

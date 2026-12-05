@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "app",
+    "name": "Insect Monitor",
     "slug": "app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,6 +20,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Додатку потрібна ваша геолокація, щоб показати карту біля вас і вибрати поле."
+        }
+      ]
+    ]
   }
 }

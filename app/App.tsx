@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { SafeAreaView, ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Field, PRESETS, loadFields, saveFields } from './src/fields';
 import { PESTS, Pest, seasonStart } from './src/pests';
 import { accumulate, summarize, SeriesPoint } from './src/gdd';
 import { loadWeather } from './src/weather';
 import { Chart } from './src/Chart';
+import { MapPicker } from './src/MapPicker';
 
 export default function App() {
   const [fields, setFields] = useState<Field[]>([]);
@@ -46,13 +47,25 @@ function AddField({ onSave, onCancel }: { onSave: (f: Field) => void; onCancel: 
   const [name, setName] = useState('');
   const [lat, setLat] = useState('');
   const [lon, setLon] = useState('');
+  const [mapOpen, setMapOpen] = useState(false);
+  const { height } = useWindowDimensions();
   const la = parseFloat(lat.replace(',', '.')), lo = parseFloat(lon.replace(',', '.'));
   const ok = name.trim() && la >= 44 && la <= 53 && lo >= 22 && lo <= 41; // межі України
+  if (mapOpen) {
+    return (
+      <View style={[s.fullMap, { height }]}>
+        <MapPicker onCancel={() => setMapOpen(false)}
+          onPick={(a, o) => { setLat(a.toFixed(5)); setLon(o.toFixed(5)); setMapOpen(false); }} />
+      </View>
+    );
+  }
   return (
     <>
       <Text style={s.h1}>Нове поле</Text>
       <TextInput style={s.input} placeholder="Назва (напр. Поле біля села)" value={name} onChangeText={setName} />
-      <Text style={s.label}>Швидкий вибір області:</Text>
+      <TouchableOpacity style={s.btn} onPress={() => setMapOpen(true)}><Text style={s.btnText}>📍 Обрати на карті</Text></TouchableOpacity>
+      {ok && <Text style={s.muted}>Обрано: {la.toFixed(5)}, {lo.toFixed(5)}</Text>}
+      <Text style={s.label}>Або швидкий вибір області:</Text>
       <View style={s.row}>
         {PRESETS.map((p) => (
           <TouchableOpacity key={p.name} style={s.chip} onPress={() => { setLat(String(p.lat)); setLon(String(p.lon)); if (!name) setName(p.name); }}>
@@ -127,6 +140,7 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#f6f7f4' },
+  fullMap: { marginHorizontal: -16, marginTop: -40, marginBottom: -16 },
   pad: { padding: 16, paddingTop: 40, gap: 10 },
   h1: { fontSize: 24, fontWeight: '700' },
   muted: { color: '#666' },

@@ -1,8 +1,16 @@
+import React from 'react';
 import { registerRootComponent } from 'expo';
+import { CrashBoundary, CrashScreen, errorText } from './src/CrashGuard';
 
-import App from './App';
+// Якщо помилка трапилась ще під час завантаження модулів (до першого екрана),
+// показуємо її на екрані замість вильоту.
+let Root: React.ComponentType;
+try {
+  const App = require('./App').default as React.ComponentType;
+  Root = () => React.createElement(CrashBoundary, null, React.createElement(App));
+} catch (e) {
+  const text = errorText(e);
+  Root = () => React.createElement(CrashScreen, { error: text, where: 'завантаження застосунку' });
+}
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+registerRootComponent(Root);

@@ -125,7 +125,7 @@ function FieldScreen({ field, onBack, onDelete }: { field: Field; onBack: () => 
           <Chart series={series} target={pest.target} />
           <Text style={s.muted}>Зелена лінія: факт. Пунктир: прогноз погоди на 16 днів.</Text>
           {!sum.reachDate && !sum.reachedByFact && (
-            <Text style={s.muted}>До кінця прогнозу накопичиться ще {sum.accumulatedForecast.toFixed(0)}°, цього не вистачає для цілі.</Text>
+            <Text style={s.muted}>На кінець прогнозу ({series[series.length - 1].date.slice(5)}) буде лише ~{sum.accumulatedForecast.toFixed(0)}° з {pest.target} потрібних. Дата з'явиться, коли ціль потрапить у межі прогнозу.</Text>
           )}
         </>
       )}

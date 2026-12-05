@@ -11,6 +11,9 @@ concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write # потрібно для створення релізів
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -56,12 +59,31 @@ jobs:
         working-directory: app/android
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Назва файлу
-        id: name
-        run: echo "apk=insect-monitor-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - name: Версія і назва файлу
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          APK="insect-monitor-${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.name.outputs.apk }}
-          path: app/android/app/build/outputs/apk/release/app-release.apk
+          name: ${{ steps.meta.outputs.apk }}
+          path: app/${{ steps.meta.outputs.apk }}
           retention-days: 30
+
+      # Реліз створюється лише для main: APK видно в блоці Releases і його можна завантажити без логіна.
+      - name: Реліз
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}-build${{ github.run_number }}
+          name: Insect Monitor ${{ steps.meta.outputs.version }} (збірка ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          files: app/${{ steps.meta.outputs.apk }}
+          body: |
+            APK для Android. Встановлення: завантажте файл на телефон, відкрийте його й дозвольте встановлення з невідомих джерел.
+
+            Коміт: ${{ github.sha }}

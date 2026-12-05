@@ -4,10 +4,12 @@ import { StatusBar } from 'expo-status-bar';
 import { Field, PRESETS, loadFields, saveFields } from './src/fields';
 import { MapPicker } from './src/MapPicker';
 
+type Screen = 'home' | 'fields' | 'add' | 'field';
+
 export default function App() {
   const [fields, setFields] = useState<Field[]>([]);
+  const [screen, setScreen] = useState<Screen>('home');
   const [selected, setSelected] = useState<Field | null>(null);
-  const [adding, setAdding] = useState(false);
 
   useEffect(() => { loadFields().then(setFields); }, []);
   const persist = (f: Field[]) => { setFields(f); saveFields(f); };
@@ -16,26 +18,50 @@ export default function App() {
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={s.pad}>
-        {selected ? (
-          <FieldScreen field={selected} onBack={() => setSelected(null)}
-            onDelete={() => { persist(fields.filter((f) => f.id !== selected.id)); setSelected(null); }} />
-        ) : adding ? (
-          <AddField onCancel={() => setAdding(false)} onSave={(f) => { persist([...fields, f]); setAdding(false); }} />
-        ) : (
+        {screen === 'home' && <Home fieldCount={fields.length} onFields={() => setScreen('fields')} />}
+
+        {screen === 'fields' && (
           <>
+            <TouchableOpacity onPress={() => setScreen('home')}><Text style={s.link}>← Головна</Text></TouchableOpacity>
             <Text style={s.h1}>Мої поля</Text>
+            <TouchableOpacity style={s.btn} onPress={() => setScreen('add')}><Text style={s.btnText}>+ Додати поле</Text></TouchableOpacity>
             {fields.length === 0 && <Text style={s.muted}>Полів ще немає. Додайте перше.</Text>}
             {fields.map((f) => (
-              <TouchableOpacity key={f.id} style={s.card} onPress={() => setSelected(f)}>
+              <TouchableOpacity key={f.id} style={s.card} onPress={() => { setSelected(f); setScreen('field'); }}>
                 <Text style={s.cardTitle}>{f.name}</Text>
                 <Text style={s.muted}>{f.lat.toFixed(3)}, {f.lon.toFixed(3)}</Text>
               </TouchableOpacity>
             ))}
-            <TouchableOpacity style={s.btn} onPress={() => setAdding(true)}><Text style={s.btnText}>+ Додати поле</Text></TouchableOpacity>
           </>
+        )}
+
+        {screen === 'add' && (
+          <AddField onCancel={() => setScreen('fields')} onSave={(f) => { persist([...fields, f]); setScreen('fields'); }} />
+        )}
+
+        {screen === 'field' && selected && (
+          <FieldScreen field={selected} onBack={() => setScreen('fields')}
+            onDelete={() => { persist(fields.filter((f) => f.id !== selected.id)); setSelected(null); setScreen('fields'); }} />
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function Home({ fieldCount, onFields }: { fieldCount: number; onFields: () => void }) {
+  return (
+    <>
+      <Text style={s.appTitle}>Insect Monitor</Text>
+      <Text style={s.muted}>Прогноз розвитку шкідників для ваших полів</Text>
+      <TouchableOpacity style={s.homeTile} onPress={onFields}>
+        <Text style={s.homeIcon}>🌾</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={s.cardTitle}>Мої поля</Text>
+          <Text style={s.muted}>{fieldCount === 0 ? 'Ще не додано' : `Полів: ${fieldCount}`}</Text>
+        </View>
+        <Text style={s.chevron}>›</Text>
+      </TouchableOpacity>
+    </>
   );
 }
 
@@ -83,7 +109,7 @@ function AddField({ onSave, onCancel }: { onSave: (f: Field) => void; onCancel: 
 function FieldScreen({ field, onBack, onDelete }: { field: Field; onBack: () => void; onDelete: () => void }) {
   return (
     <>
-      <TouchableOpacity onPress={onBack}><Text style={s.link}>← Назад</Text></TouchableOpacity>
+      <TouchableOpacity onPress={onBack}><Text style={s.link}>← Мої поля</Text></TouchableOpacity>
       <Text style={s.h1}>{field.name}</Text>
       <View style={s.card}>
         <Text style={s.label}>Координати</Text>
@@ -113,6 +139,10 @@ const s = StyleSheet.create({
   fullMap: { marginHorizontal: -16, marginTop: -40, marginBottom: -16 },
   pad: { padding: 16, paddingTop: 40, gap: 10 },
   h1: { fontSize: 24, fontWeight: '700' },
+  appTitle: { fontSize: 28, fontWeight: '800', color: '#2e7d32' },
+  homeTile: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', padding: 18, borderRadius: 14, marginTop: 16 },
+  homeIcon: { fontSize: 32 },
+  chevron: { fontSize: 28, color: '#999' },
   muted: { color: '#666' },
   label: { fontWeight: '600', marginTop: 6 },
   card: { backgroundColor: '#fff', padding: 14, borderRadius: 10, gap: 2 },

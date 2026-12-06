@@ -1,0 +1,89 @@
+name: Android APK
+
+on:
+  push:
+    paths:
+      - 'app/**'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # потрібно для створення релізів
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Встановити залежності
+        run: npm ci
+
+      - name: Тести
+        run: npx vitest run
+
+      - name: Ключ Google Maps із секрету
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          if [ -z "$GOOGLE_MAPS_API_KEY" ]; then
+            echo "::warning::Секрет GOOGLE_MAPS_API_KEY не задано — карта в APK буде сірою."
+          fi
+          echo "GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY" > .env
+
+      - name: Згенерувати Android-проєкт
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Зібрати APK
+        working-directory: app/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Версія і назва файлу
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          APK="insect-monitor-${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.apk }}
+          path: app/${{ steps.meta.outputs.apk }}
+          retention-days: 30
+
+      # Реліз створюється лише для main: APK видно в блоці Releases і його можна завантажити без логіна.
+      - name: Реліз
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}-build${{ github.run_number }}
+          name: Insect Monitor ${{ steps.meta.outputs.version }} (збірка ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          files: app/${{ steps.meta.outputs.apk }}
+          body: |
+            APK для Android. Встановлення: завантажте файл на телефон, відкрийте його й дозвольте встановлення з невідомих джерел.
+
+            Коміт: ${{ github.sha }}
